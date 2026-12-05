@@ -54,7 +54,9 @@ final class EnumTraitTest extends TestCase
     #[Test]
     public function toArrayNormalizedReturnsNameToValueMap(): void
     {
-        $map = Header::toArray(normalize: true);
+        $map = Header::toArray(
+            normalize: true,
+        );
 
         self::assertSame('HX-Location', $map['Location']);
     }

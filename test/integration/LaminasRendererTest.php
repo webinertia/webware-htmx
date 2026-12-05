@@ -23,7 +23,9 @@ final class LaminasRendererTest extends TestCase
     #[Test]
     public function renderSkipsTheBodyLayerWhenDisabled(): void
     {
-        $renderer = $this->createRenderer(body: 'body::default');
+        $renderer = $this->createRenderer(
+            body: 'body::default',
+        );
 
         self::assertSame(
             'Hello World',
@@ -34,7 +36,9 @@ final class LaminasRendererTest extends TestCase
     #[Test]
     public function renderWrapsPageContentInTheConfiguredBodyLayer(): void
     {
-        $renderer = $this->createRenderer(body: 'body::default');
+        $renderer = $this->createRenderer(
+            body: 'body::default',
+        );
 
         self::assertSame(
             '<body>Hello World</body>',
