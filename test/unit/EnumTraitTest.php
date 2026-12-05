@@ -17,6 +17,15 @@ use Webware\Htmx\Response\Header;
 final class EnumTraitTest extends TestCase
 {
     #[Test]
+    public function fromNameNamesTheEnumAndTheRejectedNameInTheMessage(): void
+    {
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessage('"NotACase" is not a valid name for enum "' . Header::class . '"');
+
+        Header::fromName('NotACase');
+    }
+
+    #[Test]
     public function fromNameReturnsMatchingCase(): void
     {
         self::assertSame(Header::Redirect, Header::fromName('Redirect'));
@@ -54,7 +63,9 @@ final class EnumTraitTest extends TestCase
     #[Test]
     public function toArrayNormalizedReturnsNameToValueMap(): void
     {
-        $map = Header::toArray(normalize: true);
+        $map = Header::toArray(
+            normalize: true,
+        );
 
         self::assertSame('HX-Location', $map['Location']);
     }
