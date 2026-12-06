@@ -9,7 +9,7 @@ count = 1
 [[issues]]
 file = "src/EnumTrait.php"
 code = "less-specific-nested-argument-type"
-message = "Argument type mismatch for argument #1 of `array_map`: expected `(callable(mixed): mixed)|(callable(mixed, ('S.array_map() extends mixed)): mixed)|null`, but provided type `(callable(...mixed): mixed)|string` is less specific."
+message = "Argument type mismatch for argument #1 of `array_map`: expected `(callable(mixed): mixed)|null`, but provided type `(callable(...mixed): mixed)|string` is less specific."
 count = 1
 
 [[issues]]
