@@ -7,6 +7,8 @@ namespace WebwareTestIntegration\Htmx;
 use Laminas\ServiceManager\Factory\InvokableFactory;
 use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\HelperPluginManager;
+use Laminas\View\Model\ModelInterface;
+use Laminas\View\Model\ViewModel;
 use Laminas\View\Renderer\PhpRenderer;
 use Laminas\View\Resolver\TemplateMapResolver;
 use Mezzio\LaminasView\LayoutHelper;
@@ -21,9 +23,53 @@ final class LaminasRendererTest extends TestCase
     private const string TEMPLATES = __DIR__ . '/templates';
 
     #[Test]
+    public function renderFallsBackToTheDefaultLayoutWhenTheProvidedLayoutIsEmpty(): void
+    {
+        $renderer = $this->createRenderer(
+            body  : 'body::default',
+            layout: 'layout::default',
+        );
+
+        $model = new ViewModel(['name' => 'World'], 'page::home');
+        $model->setVariable('layout', '');
+
+        self::assertSame('<html><body>Hello World</body></html>', $renderer->render('page::home', $model));
+    }
+
+    #[Test]
+    public function renderFallsBackToTheDefaultLayoutWhenTheProvidedModelHasNoTemplate(): void
+    {
+        $renderer = $this->createRenderer(
+            body  : 'body::default',
+            layout: 'layout::default',
+        );
+
+        $model = new ViewModel(['name' => 'World'], 'page::home');
+        $model->setVariable('layout', new ViewModel([], ''));
+
+        self::assertSame('<html><body>Hello World</body></html>', $renderer->render('page::home', $model));
+    }
+
+    #[Test]
+    public function renderMergesTheDefaultLayoutVariablesWithTheHelperVariables(): void
+    {
+        $renderer = $this->createRenderer(
+            body  : 'body::default',
+            layout: new ViewModel(['marker' => 'm1'], 'layout::vars'),
+        );
+
+        self::assertSame(
+            '<html data-marker="m1"><body>Hello World</body></html>',
+            $renderer->render('page::home', ['name' => 'World']),
+        );
+    }
+
+    #[Test]
     public function renderSkipsTheBodyLayerWhenDisabled(): void
     {
-        $renderer = $this->createRenderer(body: 'body::default');
+        $renderer = $this->createRenderer(
+            body: 'body::default',
+        );
 
         self::assertSame(
             'Hello World',
@@ -34,7 +80,9 @@ final class LaminasRendererTest extends TestCase
     #[Test]
     public function renderWrapsPageContentInTheConfiguredBodyLayer(): void
     {
-        $renderer = $this->createRenderer(body: 'body::default');
+        $renderer = $this->createRenderer(
+            body: 'body::default',
+        );
 
         self::assertSame(
             '<body>Hello World</body>',
@@ -56,12 +104,13 @@ final class LaminasRendererTest extends TestCase
         );
     }
 
-    private function createRenderer(?string $body, ?string $layout = null): LaminasRenderer
+    private function createRenderer(?string $body, ModelInterface|string|null $layout = null): LaminasRenderer
     {
         $map = [
             'page::home'      => self::TEMPLATES . '/page/home.phtml',
             'body::default'   => self::TEMPLATES . '/body/default.phtml',
             'layout::default' => self::TEMPLATES . '/layout/default.phtml',
+            'layout::vars'    => self::TEMPLATES . '/layout/vars.phtml',
         ];
 
         $helpers = new HelperPluginManager(new ServiceManager(), [
