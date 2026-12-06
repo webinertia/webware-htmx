@@ -65,6 +65,42 @@ final class LaminasRendererTest extends TestCase
     }
 
     #[Test]
+    public function renderMergesTheProvidedLayoutVariablesWithTheHelperVariables(): void
+    {
+        // The helper's variables win on a shared key, and the provided layout's own
+        // keys survive: neither operand can be dropped from the merge.
+        $layoutHelper = new LayoutHelper();
+        // Invoking with no template hands back the layout view model the helper keeps,
+        // which is where prepareLayout() reads its variables from.
+        $layoutHelper()->setVariables(['marker' => 'from-helper']);
+
+        $helpers = new HelperPluginManager(new ServiceManager(), [
+            'services' => [LayoutHelper::class => $layoutHelper],
+        ]);
+        $php = new PhpRenderer(
+            $helpers,
+            new TemplateMapResolver([
+                'page::home'  => self::TEMPLATES . '/page/home.phtml',
+                'layout::two' => self::TEMPLATES . '/layout/two.phtml',
+            ]),
+            false,
+        );
+        $renderer = new LaminasRenderer($php, $helpers, null, 'body::default');
+
+        $model = new ViewModel(['name' => 'World'], 'page::home');
+        $model->setVariable('body', false);
+        $model->setVariable('layout', new ViewModel(
+            ['marker' => 'from-model', 'extra' => 'kept'],
+            'layout::two',
+        ));
+
+        self::assertSame(
+            '<html data-marker="from-helper" data-extra="kept">Hello World</html>',
+            $renderer->render('page::home', $model),
+        );
+    }
+
+    #[Test]
     public function renderSkipsTheBodyLayerWhenDisabled(): void
     {
         $renderer = $this->createRenderer(
@@ -88,6 +124,37 @@ final class LaminasRendererTest extends TestCase
             '<body>Hello World</body>',
             $renderer->render('page::home', ['name' => 'World']),
         );
+    }
+
+    #[Test]
+    public function renderWrapsTheBodyInAModelLayoutRequestedByTheModel(): void
+    {
+        $renderer = $this->createRenderer(
+            body: 'body::default',
+        );
+
+        $model = new ViewModel(['name' => 'World'], 'page::home');
+        $model->setVariable('body', false);
+        $model->setVariable('layout', new ViewModel([], 'layout::default'));
+
+        self::assertSame('<html>Hello World</html>', $renderer->render('page::home', $model));
+    }
+
+    #[Test]
+    public function renderWrapsTheBodyInAStringLayoutRequestedByTheModel(): void
+    {
+        // With the body layer disabled the page model itself reaches the layout
+        // resolution, so the template name it carries is what wraps the output. No
+        // default layout is configured.
+        $renderer = $this->createRenderer(
+            body: 'body::default',
+        );
+
+        $model = new ViewModel(['name' => 'World'], 'page::home');
+        $model->setVariable('body', false);
+        $model->setVariable('layout', 'layout::default');
+
+        self::assertSame('<html>Hello World</html>', $renderer->render('page::home', $model));
     }
 
     #[Test]
